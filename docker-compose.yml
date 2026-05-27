@@ -1,0 +1,48 @@
+version: "3.9"
+
+# ---------------------------------------------------------------------------
+# Part 1 deliverable: Deployment script (Docker Compose) that initializes
+# the local LLM inference server (Ollama) and auto-pulls the Gemma-3-1B model.
+#
+# Usage:
+#   docker compose up -d
+#   docker compose logs -f ollama-puller    # watch the model download
+#
+# After this, the model API is available at http://localhost:11434
+# ---------------------------------------------------------------------------
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # One-shot helper container that pulls the model after Ollama is healthy.
+  # This makes the stack self-bootstrapping: one `compose up` and you're done.
+  ollama-puller:
+    image: ollama/ollama:latest
+    container_name: ollama-puller
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    entrypoint: ["/bin/sh", "-c"]
+    command: >
+      "echo 'Pulling gemma3:1b (Q4_K_M quantization, ~815MB)...' &&
+       ollama pull gemma3:1b &&
+       echo 'Model ready.'"
+    restart: "no"
+
+volumes:
+  ollama_models:
+    driver: local

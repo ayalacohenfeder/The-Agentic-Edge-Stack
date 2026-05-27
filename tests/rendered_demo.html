@@ -1,0 +1,46 @@
+﻿<!doctype html>
+<html><head><meta charset=utf-8><title>Agentic Edge - Demo</title>
+<style>
+ body{font-family:system-ui;max-width:780px;margin:2rem auto;padding:0 1rem}
+ textarea{width:100%;height:80px;font-size:1rem}
+ button{padding:.5rem 1rem;font-size:1rem;margin-top:.5rem}
+ #out{white-space:pre-wrap;background:#111;color:#0f0;padding:1rem;
+      border-radius:8px;min-height:120px;margin-top:1rem;font-family:monospace}
+ .meta{color:#888;font-size:.85rem;margin-top:.5rem}
+</style></head>
+<body>
+ <h2>Agentic Edge Stack - SSE demo</h2>
+ <textarea id=q placeholder="Ask about Kubernetes..."
+   >How does an Ingress route HTTPS traffic to different Services?</textarea>
+ <br><button onclick="ask()">Ask (stream)</button>
+ <div class=meta id=meta></div>
+ <div id=out></div>
+<script>
+async function ask(){
+  const q = document.getElementById('q').value;
+  const out = document.getElementById('out');
+  const meta = document.getElementById('meta');
+  out.textContent = ''; meta.textContent = '';
+  const resp = await fetch('/chat/stream', {
+    method:'POST', headers:{'content-type':'application/json'},
+    body: JSON.stringify({message: q})
+  });
+  const reader = resp.body.getReader(); const dec = new TextDecoder();
+  let buf = '';
+  while(true){
+    const {value, done} = await reader.read(); if(done) break;
+    buf += dec.decode(value, {stream:true});
+    let idx;
+    while((idx = buf.indexOf('\n\n')) !== -1){
+      const block = buf.slice(0, idx); buf = buf.slice(idx+2);
+      const evMatch = /event: (\w+)/.exec(block);
+      const dataMatch = /data: (.+)/s.exec(block);
+      if(!evMatch || !dataMatch) continue;
+      const ev = evMatch[1]; const data = JSON.parse(dataMatch[1]);
+      if(ev === 'token') out.textContent += data.text;
+      else meta.textContent += `[${ev}] ${JSON.stringify(data)}\n`;
+    }
+  }
+}
+</script>
+</body></html>

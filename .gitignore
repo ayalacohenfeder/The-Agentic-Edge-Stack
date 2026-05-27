@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Local model & embedding caches (downloaded from Ollama / HF on first run)
+ollama_models/
+.cache/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Local Docker / K8s state
+.kube/
+.minikube/

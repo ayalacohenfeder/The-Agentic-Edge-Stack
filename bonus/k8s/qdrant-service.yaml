@@ -1,0 +1,46 @@
+---
+# Internal ClusterIP that the FastAPI app uses.
+# Pods inside the cluster reach Qdrant at:
+#   http://qdrant.agentic-edge.svc.cluster.local:6333
+apiVersion: v1
+kind: Service
+metadata:
+  name: qdrant
+  namespace: agentic-edge
+  labels:
+    app.kubernetes.io/name: qdrant
+    app.kubernetes.io/part-of: agentic-edge-stack
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: qdrant
+  ports:
+    - name: http
+      port: 6333
+      targetPort: 6333
+      protocol: TCP
+    - name: grpc
+      port: 6334
+      targetPort: 6334
+      protocol: TCP
+---
+# Headless service - required by StatefulSet for stable DNS records
+# qdrant-0.qdrant-headless.agentic-edge.svc.cluster.local.
+apiVersion: v1
+kind: Service
+metadata:
+  name: qdrant-headless
+  namespace: agentic-edge
+  labels:
+    app.kubernetes.io/name: qdrant
+    app.kubernetes.io/part-of: agentic-edge-stack
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: qdrant
+  ports:
+    - name: http
+      port: 6333
+    - name: grpc
+      port: 6334
